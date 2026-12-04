@@ -1,2 +1,11 @@
 module omarchy.qmenu
+AppGrid 1.0 AppGrid.qml
+HotEdge 1.0 HotEdge.qml
+QNote 1.0 QNote.qml
+Qnowledge 1.0 Qnowledge.qml
+ShellButton 1.0 ShellButton.qml
+ShellComboBox 1.0 ShellComboBox.qml
+ShellTextField 1.0 ShellTextField.qml
+ShellToolTip 1.0 ShellToolTip.qml
+VerticalOverflowFade 1.0 VerticalOverflowFade.qml
 QMenu 1.0 QMenu.qml

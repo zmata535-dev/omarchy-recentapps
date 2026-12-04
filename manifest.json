@@ -4,7 +4,7 @@
   "name": "Omarchy-QMenu",
   "version": "1.0.0",
   "author": "zm",
-  "description": "Standalone top-right action menu for Omarchy.",
+  "description": "Top-right menu, app grid, QNote, To Know, and hot-edge visibility controls.",
   "kinds": ["service"],
   "entryPoints": { "service": "Service.qml" }
 }
