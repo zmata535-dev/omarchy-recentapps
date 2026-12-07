@@ -1,17 +1,48 @@
 # Omarchy-QMenu
 
 An independent Omarchy shell service for the top-right action card, app grid,
-QNote, To Know, and their right-edge visibility controls. The menu also provides
-shortcuts to Omarchy menu, Column Control settings, and power/session actions.
+QNote, To Know, and right-edge visibility controls. It also links to Omarchy's
+menu, Column Control settings, and power/session actions.
 
-The menu is opened by the `open-qmenu` top-right hot-corner action
-in Column Control, or directly with `omarchy-shell omarchy-qmenu toggle`.
-Column Control is needed for its settings action and general hot corners. The
-app grid uses the shell app library when available and can fall back to the
-installed desktop entries. QNote and To Know state are saved under
-`~/.config/omarchy`.
+Open QMenu with the `open-qmenu` top-right hot-corner action in Column Control,
+or call `omarchy-shell omarchy-qmenu toggle`. Column Control is needed for
+QMenu's settings action and general hot corners. QNote and To Know save their
+state under `~/.config/omarchy`.
 
-Install this directory as
-`~/.config/omarchy/plugins/omarchy-qmenu` and add
-`{"id":"omarchy-qmenu"}` to the `plugins` array in
-`~/.config/omarchy/shell.json`.
+## App grid
+
+QMenu's app grid is included in this plugin. It uses Omarchy's shell app library
+when available for app discovery, icon lookup, launching, and uninstalling. If
+that library is unavailable, it falls back to Quickshell's
+`DesktopEntries.applications`, themed icon lookup, `uwsm-app -- gtk-launch` for
+launching, and Omarchy's `omarchy-remove-launcher-entry` helper for uninstalling.
+The grid and its recent history also require Quickshell's `QtQuick`, Controls,
+Wayland, Hyprland, and Io modules, plus Omarchy's `qs.Commons` and `qs.Ui` modules.
+
+The grid opens in recent-app mode. Typing in the search field filters all
+installed apps. The `Show All` button switches the empty-search view from recent
+apps to every installed app; it changes to `Recent` while all apps are shown.
+Launching an app moves it to the front of a history of up to 28 desktop-entry
+IDs saved in `~/.config/omarchy/qmenu-recent-apps.json`.
+
+The workspace controls follow the focused monitor. With up to three regular
+workspaces, the grid shows a button for each workspace and a `+` button. With
+more than three, it shows the current workspace between previous and next
+controls; the right control becomes `+` when there is no later workspace. A
+workspace button focuses that workspace, and `+` creates and focuses the next
+global numeric workspace ID.
+
+`Run` is enabled when the search field is non-empty. It executes the exact text
+in that field as a command through `bash -lc`, then closes the grid. Use it for
+commands that are not installed desktop apps.
+
+## Install
+
+Copy this directory to `~/.config/omarchy/plugins/omarchy-qmenu/`, then enable
+`omarchy-qmenu` in the Omarchy shell. The standalone app-grid clone is in
+[`RecentAppMenu/`](RecentAppMenu/README.md); it can be enabled independently.
+
+## Related project
+
+[Omarchy Scrolling Dock](https://github.com/zmata535-dev/omarchy-scrolling-dock)
+is my fork of Omarchy's dock, adapted for Hyprland's scrolling layout.

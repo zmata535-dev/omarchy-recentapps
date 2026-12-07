@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "id": "zm.recent-app-menu",
+  "name": "RecentAppMenu",
+  "version": "1.0.0",
+  "author": "zm",
+  "description": "Standalone recent-app grid cloned from Omarchy-QMenu.",
+  "kinds": ["service"],
+  "entryPoints": { "service": "Service.qml" }
+}
