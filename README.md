@@ -42,7 +42,7 @@ Copy this directory to `~/.config/omarchy/plugins/omarchy-qmenu/`, then enable
 `omarchy-qmenu` in the Omarchy shell. The standalone app-grid clone is in
 [`RecentAppMenu/`](RecentAppMenu/README.md); it can be enabled independently.
 
-## Related project
+## Native Omarchy Dock Apps
 
-[Omarchy Scrolling Dock](https://github.com/zmata535-dev/omarchy-scrolling-dock)
-is my fork of Omarchy's dock, adapted for Hyprland's scrolling layout.
+Omarchy's built-in [Dock plugin](https://github.com/omacom/omarchy/tree/quattro/shell/plugins/dock)
+includes its own app grid. Open or toggle it with `omarchy-shell omarchy.dock apps`.

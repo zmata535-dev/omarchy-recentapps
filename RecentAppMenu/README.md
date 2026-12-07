@@ -53,6 +53,6 @@ The service also accepts `openApps`, `toggle`, and `close`, for example
   commands without a desktop-entry launcher. App selection and `Enter` launch
   the selected desktop entry instead.
 
-RecentAppMenu's upstream sibling project, [Omarchy Scrolling
-Dock](https://github.com/zmata535-dev/omarchy-scrolling-dock), adapts Omarchy's
-Quickshell dock for Hyprland's scrolling layout.
+The native [Omarchy Dock plugin](https://github.com/omacom/omarchy/tree/quattro/shell/plugins/dock)
+also provides an app grid. Its `omarchy-shell omarchy.dock apps` command toggles
+that grid.
