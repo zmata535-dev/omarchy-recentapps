@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import qs.Commons
@@ -27,7 +28,7 @@ Item {
   property var apps: []
   property var recentEntryIds: []
   readonly property int recentLimit: 28
-  readonly property string recentAppsPath: Quickshell.env("HOME") + "/.config/omarchy/qmenu-recent-apps.json"
+  readonly property string recentAppsPath: Quickshell.env("HOME") + "/.config/omarchy/recent-app-menu-recent-apps.json"
 
   readonly property int iconSize: Math.round(56 * Style.fontScale)
   readonly property int labelHeight: Math.ceil(labelMetrics.height) * 2
@@ -44,6 +45,36 @@ Item {
   readonly property int headerHeight: searchHeight
   readonly property int headerSpacing: Style.spacing.xl
   readonly property int screenMargin: Style.space(40)
+  readonly property var workspaceState: {
+    var monitor = Hyprland.focusedMonitor
+    var active = monitor ? monitor.activeWorkspace : null
+    var ids = []
+    var values = Hyprland.workspaces.values
+    for (var i = 0; i < values.length; i++) {
+      var workspace = values[i]
+      if (workspace && workspace.monitor && monitor
+          && workspace.monitor.name === monitor.name && Number(workspace.id) > 0)
+        if (ids.indexOf(Number(workspace.id)) < 0) ids.push(Number(workspace.id))
+    }
+    var activeId = active ? Number(active.id) : 1
+    // A just-created workspace can become active before it appears in the
+    // workspace model. Keep it visible during that brief transition.
+    if (activeId > 0 && ids.indexOf(activeId) < 0) ids.push(activeId)
+    ids.sort(function(a, b) { return a - b })
+    return { monitor: monitor, activeId: activeId, ids: ids }
+  }
+  readonly property bool compactWorkspaceList: workspaceState.ids.length <= 3
+  readonly property bool hasPreviousWorkspace: workspaceState.ids.some(function(id) {
+    return id < workspaceState.activeId
+  })
+  readonly property bool hasNextWorkspace: workspaceState.ids.some(function(id) {
+    return id > workspaceState.activeId
+  })
+  // With three or fewer workspaces, show all of them and always end in +.
+  // Beyond that, the active workspace stays between the two navigation slots.
+  readonly property var visibleWorkspaceIds: compactWorkspaceList
+    ? workspaceState.ids : [workspaceState.activeId]
+  readonly property bool rightWorkspaceControlCreates: compactWorkspaceList || !hasNextWorkspace
 
   // The card fits whole columns, and the grid sits centered in it so any
   // leftover width splits evenly on both sides.
@@ -159,6 +190,47 @@ Item {
     root.rebuild()
   }
 
+  function stepWorkspace(direction) {
+    var monitor = root.workspaceState.monitor
+    if (!monitor || !monitor.activeWorkspace) return
+    var active = monitor.activeWorkspace
+    var ids = root.workspaceState.ids
+    var targetId = null
+    if (direction > 0) {
+      for (var i = 0; i < ids.length; i++) {
+        if (ids[i] > Number(active.id)) { targetId = ids[i]; break }
+      }
+    } else {
+      for (var j = ids.length - 1; j >= 0; j--) {
+        if (ids[j] < Number(active.id)) { targetId = ids[j]; break }
+      }
+    }
+    if (targetId === null) return
+    root.focusWorkspace(targetId)
+  }
+
+  function focusWorkspace(id) {
+    // Omarchy's Hyprland IPC takes one Lua dispatcher expression. Focusing a
+    // numeric workspace also creates it when it does not exist.
+    var workspaceId = Math.round(Number(id))
+    if (!(workspaceId > 0)) return
+    Hyprland.dispatch('hl.dsp.focus({ workspace = "' + workspaceId + '" })')
+  }
+
+  function addWorkspace() {
+    var state = root.workspaceState
+    if (!state.monitor || !state.monitor.activeWorkspace) return
+    var maxId = 0
+    // Workspace IDs are global in Hyprland. Use every regular workspace, not
+    // just the focused monitor's list, so + cannot switch to another monitor.
+    var allWorkspaces = Hyprland.workspaces.values || []
+    for (var i = 0; i < allWorkspaces.length; i++) {
+      var id = Number(allWorkspaces[i] && allWorkspaces[i].id)
+      if (Number.isFinite(id) && id > 0) maxId = Math.max(maxId, id)
+    }
+    root.focusWorkspace(maxId + 1)
+  }
+
   function recordRecent(entry) {
     var id = String((entry && entry.id) || "").trim()
     if (!id) return
@@ -181,7 +253,7 @@ Item {
         if (id && id.length <= 256 && next.indexOf(id) < 0) next.push(id)
       }
     } catch (e) {
-      console.warn("QMenu recent-app history could not be read:", e)
+      console.warn("RecentAppMenu history could not be read:", e)
     }
     root.recentEntryIds = next
     if (root.opened && !root.filterText && !root.showAllApps) root.rebuild()
@@ -293,7 +365,7 @@ Item {
   OverlayWindow {
     id: panel
     shown: root.opened
-    WlrLayershell.namespace: "column-control-app-grid"
+    WlrLayershell.namespace: "recent-app-menu-app-grid"
     Rectangle {
       anchors.fill: parent
       color: Commons.Color.menu.scrim
@@ -396,7 +468,7 @@ Item {
 
           TextField {
             id: searchField
-            width: parent.width - showAllButton.width - runButton.width - parent.spacing * 2
+            width: parent.width - workspaceControls.width - showAllButton.width - runButton.width - parent.spacing * 3
             height: root.searchHeight
             text: root.filterText
             placeholderText: Commons.I18n.t("dock.searchApps")
@@ -424,6 +496,50 @@ Item {
                 return
               }
               event.accepted = true
+            }
+          }
+
+          Row {
+            id: workspaceControls
+            height: parent.height
+            spacing: Style.spacing.xs
+
+            Button {
+              id: previousWorkspaceButton
+              width: Style.space(32)
+              height: parent.height
+              text: "‹"
+              enabled: !root.compactWorkspaceList && root.hasPreviousWorkspace
+              // qs.Ui.Button inherits enabled by its internal hover/click
+              // handlers; opacity keeps the unavailable direction visibly gray.
+              opacity: enabled ? 1 : 0.35
+              onClicked: root.stepWorkspace(-1)
+            }
+
+            Repeater {
+              model: root.visibleWorkspaceIds
+
+              delegate: Button {
+                required property var modelData
+                width: Style.space(36)
+                height: workspaceControls.height
+                text: String(modelData)
+                // qs.Ui.Button uses `selected` for the active visual state;
+                // `highlighted` is not a property of that component and
+                // prevents the service from loading.
+                selected: Number(modelData) === root.workspaceState.activeId
+                onClicked: root.focusWorkspace(modelData)
+              }
+            }
+
+            Button {
+              width: Style.space(32)
+              height: parent.height
+              text: root.rightWorkspaceControlCreates ? "+" : "›"
+              onClicked: {
+                if (root.rightWorkspaceControlCreates) root.addWorkspace()
+                else root.stepWorkspace(1)
+              }
             }
           }
 

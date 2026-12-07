@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "id": "omarchy-qmenu",
-  "name": "Omarchy-QMenu",
+  "id": "zm.recent-app-menu",
+  "name": "RecentAppMenu",
   "version": "1.0.0",
   "author": "zm",
-  "description": "Top-right menu, app grid, QNote, To Know, and hot-edge visibility controls.",
+  "description": "Standalone recent-app grid, search, and workspace controls.",
   "kinds": ["service"],
   "entryPoints": { "service": "Service.qml" }
 }

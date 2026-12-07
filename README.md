@@ -1,48 +1,57 @@
-# Omarchy-QMenu
+# RecentAppMenu
 
-An independent Omarchy shell service for the top-right action card, app grid,
-QNote, To Know, and right-edge visibility controls. It also links to Omarchy's
-menu, Column Control settings, and power/session actions.
+RecentAppMenu is a standalone Omarchy shell service that provides recent apps,
+app search, workspace controls, launch, uninstall, and a command runner.
 
-Open QMenu with the `open-qmenu` top-right hot-corner action in Column Control,
-or call `omarchy-shell omarchy-qmenu toggle`. Column Control is needed for
-QMenu's settings action and general hot corners. QNote and To Know save their
-state under `~/.config/omarchy`.
+## Dependencies and app-library fallback
 
-## App grid
+The service runs inside the Omarchy Quickshell process and needs Omarchy's
+`qs.Commons` and `qs.Ui` modules, Quickshell's QtQuick, Controls, Io, Wayland,
+and Hyprland modules, and Hyprland workspace data.
 
-QMenu's app grid is included in this plugin. It uses Omarchy's shell app library
-when available for app discovery, icon lookup, launching, and uninstalling. If
-that library is unavailable, it falls back to Quickshell's
-`DesktopEntries.applications`, themed icon lookup, `uwsm-app -- gtk-launch` for
-launching, and Omarchy's `omarchy-remove-launcher-entry` helper for uninstalling.
-The grid and its recent history also require Quickshell's `QtQuick`, Controls,
-Wayland, Hyprland, and Io modules, plus Omarchy's `qs.Commons` and `qs.Ui` modules.
+When Omarchy exposes `shell.appLibrary`, RecentAppMenu uses it to list apps,
+resolve icons, launch entries, and remove launcher entries. When that API is not
+available, the grid uses Quickshell's `DesktopEntries.applications` model and
+Quickshell's themed icon lookup. The fallback launches a desktop entry with
+`uwsm-app -- gtk-launch <desktop-id>.desktop` and removes it with
+`$OMARCHY_PATH/bin/omarchy-remove-launcher-entry`. Recent launch IDs are saved
+to `~/.config/omarchy/recent-app-menu-recent-apps.json`.
 
-The grid opens in recent-app mode. Typing in the search field filters all
-installed apps. The `Show All` button switches the empty-search view from recent
-apps to every installed app; it changes to `Recent` while all apps are shown.
-Launching an app moves it to the front of a history of up to 28 desktop-entry
-IDs saved in `~/.config/omarchy/qmenu-recent-apps.json`.
+## Install and open
 
-The workspace controls follow the focused monitor. With up to three regular
-workspaces, the grid shows a button for each workspace and a `+` button. With
-more than three, it shows the current workspace between previous and next
-controls; the right control becomes `+` when there is no later workspace. A
-workspace button focuses that workspace, and `+` creates and focuses the next
-global numeric workspace ID.
+Copy this directory to `~/.config/omarchy/plugins/zm.recent-app-menu/`, then
+enable it with:
 
-`Run` is enabled when the search field is non-empty. It executes the exact text
-in that field as a command through `bash -lc`, then closes the grid. Use it for
-commands that are not installed desktop apps.
+```sh
+omarchy plugin enable zm.recent-app-menu
+```
 
-## Install
+With the Omarchy shell running, open the grid using:
 
-Copy this directory to `~/.config/omarchy/plugins/omarchy-qmenu/`, then enable
-`omarchy-qmenu` in the Omarchy shell. The standalone app-grid clone is in
-[`RecentAppMenu/`](RecentAppMenu/README.md); it can be enabled independently.
+```sh
+omarchy-shell zm.recent-app-menu open
+```
 
-## Native Omarchy Dock Apps
+The service also accepts `openApps`, `toggle`, and `close`, for example
+`omarchy-shell zm.recent-app-menu toggle`.
 
-Omarchy's built-in [Dock plugin](https://github.com/omacom/omarchy/tree/quattro/shell/plugins/dock)
-includes its own app grid. Open or toggle it with `omarchy-shell omarchy.dock apps`.
+## Controls
+
+- **Workspace buttons:** They reflect regular workspaces on the focused monitor.
+  With at most three workspaces, each gets a numbered button and `+` creates a
+  workspace. With more than three, the active workspace is shown with previous
+  and next controls. The right control becomes `+` when no later workspace is
+  present. `+` chooses the next unused global numeric workspace ID and focuses
+  it; selecting a number focuses that workspace.
+- **Show All / Recent:** The initial empty-search view lists launch history (up
+  to 28 apps). `Show All` switches to every installed app, and the button then
+  reads `Recent` to switch back. Any non-empty search searches all installed
+  apps regardless of this toggle.
+- **Run:** When the search field contains text, `Run` executes that exact text
+  as a command with `bash -lc`, then closes the grid. This is useful for
+  commands without a desktop-entry launcher. App selection and `Enter` launch
+  the selected desktop entry instead.
+
+The native [Omarchy Dock plugin](https://github.com/omacom/omarchy/tree/quattro/shell/plugins/dock)
+also provides an app grid. Its `omarchy-shell omarchy.dock apps` command toggles
+that grid.
