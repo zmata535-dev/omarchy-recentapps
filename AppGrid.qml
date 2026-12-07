@@ -261,10 +261,12 @@ Item {
 
   function runCommand() {
     var command = root.filterText.trim()
-    if (!command) return
+    if (!command || runProcess.running) return
     // This is deliberately a shell command: the user explicitly typed it and
     // confirmed execution with Run, so arguments, pipes, and shell expansion work.
-    Quickshell.execDetached(["bash", "-lc", command])
+    runProcess.errorOutput = ""
+    runProcess.command = ["bash", "-lc", command]
+    runProcess.running = true
     root.close()
   }
 
@@ -279,6 +281,23 @@ Item {
     if (!entry) return
     root.launchEntry(entry)
     root.close()
+  }
+
+  Process {
+    id: runProcess
+    property string errorOutput: ""
+    command: []
+    stderr: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: runProcess.errorOutput = String(text || "")
+    }
+    onExited: function(exitCode) {
+      if (exitCode === 0) return
+      var detail = runProcess.errorOutput.trim()
+      if (!detail) detail = "No error output was returned."
+      if (detail.length > 1200) detail = detail.slice(0, 1200) + "…"
+      Quickshell.execDetached(["omarchy-notification-send", "Command failed (exit " + exitCode + ")", detail])
+    }
   }
 
   FileView {
@@ -491,7 +510,8 @@ Item {
               } else if (event.key === Qt.Key_Down) {
                 root.select(root.columns)
               } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-                root.launch(root.selectedIndex)
+                if (root.apps.length > 0) root.launch(root.selectedIndex)
+                else root.runCommand()
               } else {
                 return
               }
